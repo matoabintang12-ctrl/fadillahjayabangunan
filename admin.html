@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin FJB</title>
+<style>
+:root{--bg:#0a0a0a;--card:#16140f;--ink:#f5efe0;--mute:#b9b09a;--line:#2e2a1f;--gold:#D4AF37;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px 16px 110px}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.1rem;color:var(--gold);margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+label{display:block;font-weight:600;font-size:.88rem;margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:#0f0e0a;border:1px solid #8a8478;border-radius:6px;padding:10px}
+button{font:600 .9rem system-ui,sans-serif;background:var(--gold);color:#0a0a0a;border:2px solid var(--gold);border-radius:6px;padding:10px 16px;cursor:pointer;margin:10px 8px 0 0}
+button.o{background:transparent;color:var(--ink);border-color:#8a8478}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.th{display:flex;gap:10px;align-items:center;margin-top:8px}.th img{width:64px;height:48px;object-fit:cover;border-radius:4px;background:#222}.th span{flex:1}.th button{margin:0}
+p{color:var(--mute);margin:0 0 8px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid var(--gold);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#bar button{margin:0}#st{font-size:.9rem;color:var(--mute);flex:1;min-width:180px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Admin FJB</h1>
+<p>Perubahan disimpan ke GitHub, lalu Netlify memperbarui website otomatis dalam sekitar 1 menit.</p>
+
+<section id="conn">
+<h2>Koneksi GitHub</h2>
+<label for="repo">Repositori (nama-akun/nama-repositori)</label><input id="repo" placeholder="contoh: fadillahjaya/fjb-website" autocomplete="off">
+<label for="tok">Token akses GitHub</label><input id="tok" type="password" autocomplete="off">
+<button id="cs">SIMPAN KONEKSI</button><button class="o" id="cx">HAPUS TOKEN DARI PERANGKAT INI</button>
+</section>
+
+<div id="ed" hidden>
+<section><h2>Pengumuman di atas halaman</h2><p>Contoh: Selamat Hari Natal. Kosongkan untuk menghapus.</p><input id="a_b" aria-label="Pengumuman"></section>
+
+<section><h2>Kabar terbaru</h2>
+<input id="nt" placeholder="Judul" aria-label="Judul kabar"><textarea id="nb" rows="2" placeholder="Isi kabar" aria-label="Isi kabar" style="margin-top:8px"></textarea>
+<button id="nadd">TAMBAH KABAR</button><div id="nl"></div></section>
+
+<section><h2>Galeri proyek</h2>
+<input id="gfile" type="file" accept="image/*" multiple aria-label="Foto galeri"><button id="gadd">TAMBAH FOTO</button><div id="gl"></div></section>
+
+<section><h2>Foto kategori</h2>
+<select id="ksel" aria-label="Kategori"></select>
+<input id="kfile" type="file" accept="image/*" aria-label="Foto kategori" style="margin-top:8px">
+<button id="kset">PASANG FOTO</button><button class="o" id="kdel">HAPUS FOTO</button><div id="kth"></div></section>
+
+<section><h2>Produk</h2>
+<select id="pe" aria-label="Pilih produk"></select>
+<label for="pn">Nama</label><input id="pn">
+<label for="pc">Kategori</label><select id="pc"></select>
+<label for="pm">Merek</label><input id="pm">
+<label for="ps">Spesifikasi</label><input id="ps">
+<label for="pf">Foto produk</label><input id="pf" type="file" accept="image/*">
+<button id="pset">TERAPKAN PRODUK</button><button class="o" id="pdel">HAPUS PRODUK</button></section>
+
+<section><h2>Kontak</h2>
+<label for="ph">Nomor WhatsApp</label><input id="ph" type="tel">
+<label for="hr">Jam operasional</label><input id="hr">
+<label for="ad">Alamat</label><textarea id="ad" rows="2"></textarea>
+<button id="cset">TERAPKAN KONTAK</button></section>
+</div>
+</main>
+<div id="bar" hidden><button id="save">SIMPAN &amp; PUBLIKASIKAN</button><span id="st" role="status"></span></div>
+
+<script>
+var C=["Cement & Concrete","Steel & Metal","Sand & Aggregates","Roofing Materials","Plumbing Materials","Electrical Materials","Paint & Finishing","Hardware & Tools"];
+function $(i){return document.getElementById(i)}
+function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML}
+var cfg={},S=null,dirty=false,seq=0,pend="";
+try{cfg=JSON.parse(localStorage.getItem("fjb_gh")||"{}")}catch(e){}
+$("repo").value=cfg.repo||"";$("tok").value=cfg.token||"";
+function st(m,bad){$("st").textContent=m;$("st").style.color=bad?"#ff8a7a":""}
+function mark(){dirty=true;st("Ada perubahan yang belum dipublikasikan.")}
+window.onbeforeunload=function(){if(dirty)return "Perubahan belum dipublikasikan."};
+function u8b64(s){var b=new TextEncoder().encode(s),r="";b.forEach(function(x){r+=String.fromCharCode(x)});return btoa(r)}
+function b64u8(s){var r=atob(s.replace(/\s/g,"")),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return new TextDecoder().decode(a)}
+async function gh(method,path,body){
+  var h={Authorization:"Bearer "+cfg.token,Accept:"application/vnd.github+json"};
+  if(body)h["Content-Type"]="application/json";
+  var r=await fetch("https://api.github.com/repos/"+cfg.repo+"/contents/"+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined});
+  if(!r.ok){var t="";try{t=(await r.json()).message}catch(e){}throw new Error(r.status+(t?" - "+t:""))}
+  return r.json()
+}
+function pic(file,max,cb){if(!file)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,max/im.width),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.8))};im.src=r.result};r.readAsDataURL(file)}
+function hint(e){var m=e.message||"";if(/^401/.test(m))return m+". Token salah atau sudah kedaluwarsa.";if(/^403/.test(m))return m+". Token belum punya izin Contents: Read and write.";if(/^404/.test(m))return m+". Repositori tidak ditemukan atau token tidak punya akses ke repositori itu.";return m}
+$("cs").onclick=function(){cfg={repo:$("repo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\.git$/,"").replace(/\/$/,""),token:$("tok").value.trim()};$("repo").value=cfg.repo;try{localStorage.setItem("fjb_gh",JSON.stringify(cfg))}catch(e){}load()};
+$("cx").onclick=function(){cfg={};try{localStorage.removeItem("fjb_gh")}catch(e){}$("tok").value="";$("ed").hidden=true;$("bar").hidden=true;S=null};
+async function load(){
+  if(!cfg.repo||!cfg.token)return;
+  $("bar").hidden=false;st("Memuat data dari GitHub...");
+  try{var d=await gh("GET","data.json");S=JSON.parse(b64u8(d.content));S.news=S.news||[];S.gallery=S.gallery||[];S.products=S.products||[];S.catImg=S.catImg||{};
+    $("ed").hidden=false;dirty=false;fill();st("Terhubung. Edit lalu tekan SIMPAN & PUBLIKASIKAN.")}
+  catch(e){st("Gagal memuat: "+hint(e),1)}
+}
+function fill(){
+  $("a_b").value=S.banner||"";$("ph").value=S.phone||"";$("hr").value=S.hours||"";$("ad").value=S.addr||"";
+  var o=C.map(function(c,i){return '<option value="'+i+'">'+c+'</option>'}).join("");
+  if(!$("ksel").options.length){$("ksel").innerHTML=o;$("pc").innerHTML=o}
+  lists()
+}
+function lists(){
+  $("nl").innerHTML=S.news.map(function(n,i){return '<div class="th"><span>'+esc(n.t)+'</span><button class="o" data-nd="'+i+'" aria-label="Hapus kabar">✕</button></div>'}).join("");
+  $("gl").innerHTML=S.gallery.map(function(g,i){return '<div class="th"><img alt="" src="'+g+'"><span></span><button class="o" data-gd="'+i+'" aria-label="Hapus foto">✕</button></div>'}).join("");
+  var cur=$("pe").value;
+  $("pe").innerHTML='<option value="">+ Produk baru</option>'+S.products.map(function(p){return '<option value="'+p.id+'">'+esc(p.n)+'</option>'}).join("");
+  $("pe").value=cur;if($("pe").value!==cur)$("pe").value="";
+  kth()
+}
+function kth(){var im=S.catImg[$("ksel").value];$("kth").innerHTML=im?'<div class="th"><img alt="" src="'+im+'"><span>Foto terpasang</span></div>':'<p style="margin-top:8px">Belum ada foto, kartu memakai ikon.</p>'}
+function pcur(){return S.products.filter(function(p){return p.id==$("pe").value})[0]}
+function fillP(){var p=pcur()||{n:"",c:0,b:"",s:""};$("pn").value=p.n;$("pc").value=p.c;$("pm").value=p.b;$("ps").value=p.s;$("pf").value="";pend=""}
+$("pe").onchange=fillP;$("ksel").onchange=kth;
+$("a_b").oninput=function(){S.banner=this.value.trim();mark()};
+$("nadd").onclick=function(){var t=$("nt").value.trim();if(!t)return st("Isi judul kabar.",1);S.news.unshift({t:t,b:$("nb").value.trim()});$("nt").value="";$("nb").value="";mark();lists()};
+$("gadd").onclick=function(){var fs=[].slice.call($("gfile").files);if(!fs.length)return st("Pilih foto dulu.",1);var n=0;fs.forEach(function(f){pic(f,900,function(d){S.gallery.push(d);if(++n==fs.length){$("gfile").value="";mark();lists()}})})};
+document.addEventListener("click",function(e){var t=e.target;if(t.dataset&&t.dataset.nd!==undefined){S.news.splice(+t.dataset.nd,1);mark();lists()}if(t.dataset&&t.dataset.gd!==undefined){S.gallery.splice(+t.dataset.gd,1);mark();lists()}});
+$("kset").onclick=function(){var f=$("kfile").files[0];if(!f)return st("Pilih foto dulu.",1);pic(f,640,function(d){S.catImg[$("ksel").value]=d;$("kfile").value="";mark();kth()})};
+$("kdel").onclick=function(){delete S.catImg[$("ksel").value];mark();kth()};
+$("pf").onchange=function(){pic(this.files[0],640,function(d){pend=d;st("Foto produk dipilih. Tekan TERAPKAN PRODUK.")})};
+$("pset").onclick=function(){var n=$("pn").value.trim();if(!n)return st("Isi nama produk.",1);var p=pcur();if(!p){p={id:"x"+Date.now(),img:""};S.products.push(p)}
+  p.n=n;p.c=+$("pc").value;p.b=$("pm").value||"-";p.s=$("ps").value||"-";if(pend)p.img=pend;pend="";$("pf").value="";mark();lists()};
+$("pdel").onclick=function(){var p=pcur();if(!p)return st("Pilih produk yang akan dihapus.",1);if(confirm("Hapus "+p.n+"?")){S.products.splice(S.products.indexOf(p),1);$("pe").value="";fillP();mark();lists()}};
+$("cset").onclick=function(){S.phone=$("ph").value.trim();S.hours=$("hr").value.trim();S.addr=$("ad").value.trim();mark();st("Kontak diterapkan. Tekan SIMPAN & PUBLIKASIKAN.")};
+async function up(v,name){if(!v||v.indexOf("data:")!==0)return v;var path="img/"+name+".jpg";await gh("PUT",path,{message:"Foto "+name,content:v.split(",")[1]});return path}
+$("save").onclick=async function(){
+  if(!S)return;var b=this;b.disabled=true;
+  try{
+    st("Mengunggah foto...");var id=Date.now().toString(36);
+    for(var i=0;i<S.products.length;i++)S.products[i].img=await up(S.products[i].img,"p-"+id+"-"+(seq++));
+    for(var k in S.catImg)S.catImg[k]=await up(S.catImg[k],"cat-"+k+"-"+id);
+    for(var j=0;j<S.gallery.length;j++)S.gallery[j]=await up(S.gallery[j],"gal-"+id+"-"+(seq++));
+    st("Menyimpan data...");
+    var cur=await gh("GET","data.json");
+    await gh("PUT","data.json",{message:"Update website",content:u8b64(JSON.stringify(S,null,1)),sha:cur.sha});
+    dirty=false;lists();st("Tersimpan. Netlify memperbarui website dalam sekitar 1 menit.")
+  }catch(e){st("Gagal menyimpan: "+hint(e),1)}
+  b.disabled=false
+};
+if(cfg.repo&&cfg.token)load();
+</script>
+</body>
+</html>
